@@ -56,3 +56,7 @@ Build app UI in `src/`. Keep `.openai/hosting.json`, `worker/index.js`, `scripts
 ## Sponsorship inquiries, December 3, 2026
 
 - Link the “Ask about sponsorship” button to the public Google Form responder URL in `src/content.js`. Keep the other contact links as email links.
+
+## Account login, December 3, 2026
+
+- Use Supabase Auth from Dillon’s personal Projects organization for account login. Use a project URL and a publishable key in the browser. Keep the public site accessible and use existing confirmed email accounts.
