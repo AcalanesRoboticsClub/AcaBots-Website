@@ -15,13 +15,13 @@ Open `http://127.0.0.1:4173/`.
 
 Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in `.env.local` for local login and in the hosting environment before building a deployment. These values are included in the browser bundle, so use the Supabase project URL and its publishable key.
 
-Login uses confirmed email and password accounts in the Supabase project. Club signup requires the club code and an email already on the AcaBots roster. The site verifies the current session before showing the account email and supports signing out of the current session. The public homepage and sponsorship form are available to all visitors.
+Login uses confirmed email and password accounts in the Supabase project. Club signup verifies the member’s Google email and requires the club code and an email already on the AcaBots roster. The site verifies the current session before showing the account email and supports signing out of the current session. The public homepage and sponsorship form are available to all visitors.
 
 ## Club meetings
 
 Members open **Club meetings** from the signed-in account dialog. They can enter up to seven meetings at a time in Pacific time. Each event goes on the connected club calendar and Google Calendar invites everyone on the roster. Guests can RSVP from their email. A repeat submission for the same title and times returns the existing event.
 
-For setup, apply the roster migration and deploy the `acabots-meetings` Edge Function to the Supabase project used for login. Add the first approved, lowercase email to `public.acabots_meeting_members` through the Supabase dashboard. From the website, any approved member can add another club email. Store the signup code in the `ACABOTS_JOIN_CODE` Function secret and allow `https://roboticsdraft.vercel.app/?confirm_acabots=1` as a Supabase Auth redirect. Set `ACABOTS_SIGNUP_EMAIL_READY=true` after confirming that Auth can deliver confirmations to club members. Each member needs a confirmed account with the same address.
+For setup, apply the roster migration and deploy the `acabots-meetings` Edge Function to the Supabase project used for login. Add the first approved, lowercase email to `public.acabots_meeting_members` through the Supabase dashboard. From the website, any approved member can add another club email. Store the signup code in the `ACABOTS_JOIN_CODE` Function secret. For signup, configure a Google OAuth web client with `https://roboticsdraft.vercel.app/?acabots_google=1` as its redirect URI and set `ACABOTS_SIGNUP_GOOGLE_CLIENT_ID` and `ACABOTS_SIGNUP_GOOGLE_CLIENT_SECRET` in the Edge Function. Signup asks Google to verify the address using `openid email`.
 
 Configure the following Supabase Function secrets for the organizer’s authorized Google Calendar. Use a user OAuth grant that can create events and invite attendees on the chosen calendar.
 

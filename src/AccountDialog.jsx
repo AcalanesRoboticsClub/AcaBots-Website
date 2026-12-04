@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { XIcon } from "@phosphor-icons/react/dist/csr/X";
 import { getAccountClient } from "./accountClient.js";
+import { beginClubSignup } from "./clubSignup.js";
 
 function signInMessage(error) {
   if (error.code === "email_not_confirmed") {
@@ -13,14 +14,14 @@ function signInMessage(error) {
   return "We couldn’t log you in right now. Try again.";
 }
 
-export function AccountDialog({ onClose, onAccountChange }) {
+export function AccountDialog({ onClose, onAccountChange, signup }) {
   const dialog = useRef(null);
   const [client, setClient] = useState(null);
   const [token, setToken] = useState(undefined);
   const [verified, setVerified] = useState(null);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState("");
-  const [registering, setRegistering] = useState(false);
+  const [error, setError] = useState(signup?.error ?? "");
+  const [registering, setRegistering] = useState(Boolean(signup?.code));
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
@@ -97,7 +98,7 @@ export function AccountDialog({ onClose, onAccountChange }) {
     const form = event.currentTarget;
     const values = new FormData(form);
     const credentials = {
-      email: values.get("email").trim(),
+      email: values.get("email")?.trim(),
       password: values.get("password"),
     };
     form.elements.password.value = "";
@@ -107,7 +108,12 @@ export function AccountDialog({ onClose, onAccountChange }) {
     try {
       if (registering) {
         const { data, error: signupError } = await client.functions.invoke("acabots-meetings?action=signup", {
-          body: { ...credentials, code: values.get("code").trim() },
+          body: {
+            password: credentials.password,
+            clubCode: values.get("code").trim(),
+            googleCode: signup.code,
+            verifier: signup.verifier,
+          },
         });
         if (signupError) {
           const body = await signupError.context?.json();
@@ -153,8 +159,8 @@ export function AccountDialog({ onClose, onAccountChange }) {
         method: "GET",
       });
       if (statusError) throw statusError;
-      if (data.ready) setRegistering(true);
-      else setNotice("Club signup is waiting for email confirmation setup.");
+      if (data.ready) await beginClubSignup(data);
+      else setNotice("Club signup is waiting for Google setup.");
     } catch {
       setError("Club signup is temporarily unavailable. Try again later.");
     } finally {
@@ -187,10 +193,12 @@ export function AccountDialog({ onClose, onAccountChange }) {
       ) : null}
       {!loading && !email && client ? (
         <form className="account-form" onSubmit={submitAccount}>
-          <label>
-            Email
-            <input type="email" name="email" autoComplete="username" required />
-          </label>
+          {registering ? <p>Finish creating your account with the verified Google email and the club code.</p> : (
+            <label>
+              Email
+              <input type="email" name="email" autoComplete="username" required />
+            </label>
+          )}
           <label>
             Password
             <input

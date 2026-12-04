@@ -1,15 +1,13 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.jsx";
+import { readClubSignup } from "./clubSignup.js";
 import "./styles.css";
 
-if (new URLSearchParams(window.location.search).has("confirm_acabots")) {
-  // Confirmation is handled by Supabase. Members log in with their password.
-  window.history.replaceState(null, "", window.location.pathname);
-}
+const signup = readClubSignup();
 
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>
-    <App />
+    <App initialSignup={signup} />
   </React.StrictMode>,
 );
