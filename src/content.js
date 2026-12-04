@@ -103,7 +103,8 @@ export const photos = {
 export const links = {
   email: "mailto:dillon.nagar@gmail.com",
   joinEmail: "mailto:dillon.nagar@gmail.com?subject=Joining%20AcaBots",
-  sponsorEmail: "mailto:dillon.nagar@gmail.com?subject=AcaBots%20sponsorship",
+  sponsorForm:
+    "https://docs.google.com/forms/d/e/1FAIpQLSd79QsVTfMikdGQrL8CCl7YVTjcUMUOQWm1NIsh34B93_Q0vA/viewform",
   instagram: "https://www.instagram.com/acalanesrobotics/",
   lpie: "https://www.lpie.org/",
   anderson: "https://www.andersonpower.com/",

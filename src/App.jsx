@@ -306,7 +306,7 @@ function Sponsorship() {
           For sponsorship questions or offers of parts and equipment, get in
           touch with Dillon.
         </p>
-        <a className="button button-blue" href={links.sponsorEmail}>
+        <a className="button button-blue" href={links.sponsorForm}>
           Ask about sponsorship <Arrow />
         </a>
       </div>

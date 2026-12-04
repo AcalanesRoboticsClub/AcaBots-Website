@@ -52,3 +52,7 @@ Build app UI in `src/`. Keep `.openai/hosting.json`, `worker/index.js`, `scripts
 ## Homepage hero, December 3, 2026
 
 - Remove the club-day photo from the homepage hero. Use a full-width blue hero with the existing headline, supporting copy, and links.
+
+## Sponsorship inquiries, December 3, 2026
+
+- Link the “Ask about sponsorship” button to the public Google Form responder URL in `src/content.js`. Keep the other contact links as email links.
