@@ -48,3 +48,7 @@ Build app UI in `src/`. Keep `.openai/hosting.json`, `worker/index.js`, `scripts
 
 - Dillon rejected the scattered lower photos. This supersedes the earlier placement: keep only the workshop, programming and selected two-robot group photo together in one aligned team gallery, with matching 3:2 frames. Stack that gallery on phones. Keep Sponsorship focused on the existing linked logos and inquiry, with no photographs there.
 - The former `sponsor-link` class exactly matches EasyList's generic cosmetic filter and hides the entire logo/name/website link. The reported screenshot was reproduced using that rule; the earlier scroll-position explanation did not account for this separate bug. Use the descriptive `organization-*` and `recognition-*` classes for the acknowledgements, and verify all four links remain visible under the same filter. Keep the public Sponsorship label, anchor and recognition order.
+
+## Homepage hero, December 3, 2026
+
+- Remove the club-day photo from the homepage hero. Use a full-width blue hero with the existing headline, supporting copy, and links.

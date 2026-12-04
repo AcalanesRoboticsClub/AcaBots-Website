@@ -104,11 +104,7 @@ function Hero() {
   return (
     <section className="hero" aria-labelledby="hero-heading">
       <div className="hero-content">
-        <h1 id="hero-heading">
-          <span>Acalanes</span>
-          <span>High School’s</span>
-          <span>robotics team.</span>
-        </h1>
+        <h1 id="hero-heading">Acalanes High School’s robotics team.</h1>
         <p>
           Competing in FIRST Tech Challenge as Team 24689, based in Lafayette,
           California.
@@ -121,17 +117,6 @@ function Hero() {
             Sponsorship
           </a>
         </div>
-      </div>
-      <div className="hero-photo">
-        <img
-          src="/images/club-day-1600.webp"
-          srcSet="/images/club-day-800.webp 800w, /images/club-day-1600.webp 1600w"
-          sizes="(max-width: 959px) 100vw, 58vw"
-          alt="AcaBots students sharing their robot and engineering posters at Acalanes club day."
-          width="2226"
-          height="1670"
-          fetchPriority="high"
-        />
       </div>
     </section>
   );
