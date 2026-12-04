@@ -1,0 +1,5 @@
+project_id = "acabots-website"
+
+[functions.acabots-meetings]
+# The function verifies the bearer with Supabase Auth before reading the roster.
+verify_jwt = false

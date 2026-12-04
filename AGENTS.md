@@ -60,3 +60,8 @@ Build app UI in `src/`. Keep `.openai/hosting.json`, `worker/index.js`, `scripts
 ## Account login, December 3, 2026
 
 - Use Supabase Auth from Dillon’s personal Projects organization for account login. Use a project URL and a publishable key in the browser. Keep the public site accessible and use existing confirmed email accounts.
+
+## Club meetings, December 3, 2026
+
+- Give every approved club member the same meeting permissions. The organizer can enter several meetings at once. Send invitations to the private club roster using Google Calendar and use its built-in RSVP handling.
+- Require the club signup code and a preapproved robotics email. Every approved member can add a club email. Shared Supabase accounts outside the robotics roster cannot publish meetings or join invitation lists.
