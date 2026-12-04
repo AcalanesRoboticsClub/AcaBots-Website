@@ -438,6 +438,7 @@ export function App() {
       <footer className="site-footer">
         <p>© 2026 AcaBots</p>
         <p>Acalanes High School · Lafayette, California</p>
+        <a href="/privacy.html">Privacy</a>
         <a href="#home">
           Back to top <Arrow />
         </a>
