@@ -53,7 +53,7 @@ function Photo({ photo, sizes }) {
   );
 }
 
-function Header({ accountOpen, setAccountOpen }) {
+function Header({ accountOpen, setAccountOpen, signup, clearSignup }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
   const menuButton = useRef(null);
@@ -127,9 +127,11 @@ function Header({ accountOpen, setAccountOpen }) {
       </nav>
       {accountOpen ? (
         <AccountDialog
+          signup={signup}
           onAccountChange={setSignedIn}
           onClose={() => {
             setAccountOpen(false);
+            clearSignup();
             const trigger = menuButton.current?.getClientRects().length
               ? menuButton.current
               : accountButton.current;
@@ -399,8 +401,9 @@ function Contact() {
   );
 }
 
-export function App() {
-  const [accountOpen, setAccountOpen] = useState(false);
+export function App({ initialSignup = null }) {
+  const [signup, setSignup] = useState(initialSignup);
+  const [accountOpen, setAccountOpen] = useState(Boolean(initialSignup));
   const hash = useSyncExternalStore(subscribeToHashChange, getHash);
   const meetingsOpen = hash === "#meetings";
   const wasViewingMeetings = useRef(false);
@@ -418,7 +421,12 @@ export function App() {
         Skip to content
       </a>
       <div id="home" />
-      <Header accountOpen={accountOpen} setAccountOpen={setAccountOpen} />
+      <Header
+        accountOpen={accountOpen}
+        setAccountOpen={setAccountOpen}
+        signup={signup}
+        clearSignup={() => setSignup(null)}
+      />
       <main id="main-content" tabIndex={-1}>
         {meetingsOpen ? (
           <Suspense fallback={<p className="meetings-page" role="status">Loading club meetings…</p>}>

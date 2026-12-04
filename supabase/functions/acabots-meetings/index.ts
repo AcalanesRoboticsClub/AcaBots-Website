@@ -2,6 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import { connectCalendar, validateDrafts } from "./calendar.ts";
 
 const siteOrigin = "https://roboticsdraft.vercel.app";
+const signupRedirect = `${siteOrigin}/?acabots_google=1`;
 const allowedOrigins = new Set([
   siteOrigin,
   ...((Deno.env.get("ACABOTS_ALLOWED_ORIGINS") ?? "").split(",").map((origin) => origin.trim())
@@ -18,6 +19,41 @@ async function readBody(request: Request) {
   const body = await request.text();
   if (body.length > 16_000) throw new Error("This request is too long.");
   return JSON.parse(body);
+}
+
+async function verifiedGoogleEmail(
+  googleCode: string,
+  verifier: string,
+  clientId: string,
+  clientSecret: string,
+) {
+  const exchange = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    body: new URLSearchParams({
+      code: googleCode,
+      code_verifier: verifier,
+      client_id: clientId,
+      client_secret: clientSecret,
+      redirect_uri: signupRedirect,
+      grant_type: "authorization_code",
+    }),
+    signal: AbortSignal.timeout(5_000),
+  });
+  if (!exchange.ok) return null;
+  const token = await exchange.json();
+  if (typeof token.access_token !== "string") return null;
+  const identity = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {
+    headers: { Authorization: `Bearer ${token.access_token}` },
+    signal: AbortSignal.timeout(5_000),
+  });
+  if (!identity.ok) return null;
+  const profile = await identity.json();
+  const email = clubEmail(profile.email);
+  // Google is authoritative for Gmail and managed Google Workspace addresses.
+  if (!email || profile.email_verified !== true || (!email.endsWith("@gmail.com") && !profile.hd)) {
+    return null;
+  }
+  return email;
 }
 
 function getCalendarOptions() {
@@ -49,8 +85,12 @@ Deno.serve(async (request) => {
 
   const action = new URL(request.url).searchParams.get("action");
   const setupCode = Deno.env.get("ACABOTS_JOIN_CODE");
-  const signupReady = Boolean(setupCode) && Deno.env.get("ACABOTS_SIGNUP_EMAIL_READY") === "true";
-  if (action === "signup" && request.method === "GET") return json({ ready: signupReady });
+  const signupClientId = Deno.env.get("ACABOTS_SIGNUP_GOOGLE_CLIENT_ID");
+  const signupClientSecret = Deno.env.get("ACABOTS_SIGNUP_GOOGLE_CLIENT_SECRET");
+  if (action === "signup" && request.method === "GET") {
+    if (!setupCode || !signupClientId || !signupClientSecret) return json({ ready: false });
+    return json({ ready: true, clientId: signupClientId, redirectUri: signupRedirect });
+  }
   if (action && (request.method !== "POST" || !["add-member", "signup"].includes(action))) {
     return json({ message: "Method not allowed." }, 405);
   }
@@ -68,20 +108,39 @@ Deno.serve(async (request) => {
 
   try {
     if (action === "signup") {
-      if (!signupReady) {
-        return json({ message: "Club signup is waiting for email confirmation setup." }, 503);
+      if (!setupCode || !signupClientId || !signupClientSecret) {
+        return json({ message: "Club signup is waiting for Google setup." }, 503);
       }
       const signup = await readBody(request);
-      const email = clubEmail(signup?.email);
       const password = signup?.password;
-      if (!email || typeof password !== "string" || password.length < 8 || password.length > 72) {
-        return json(
-          { message: "Enter a valid club email and a password from 8 to 72 characters." },
-          400,
-        );
+      const googleCode = signup?.googleCode;
+      const verifier = signup?.verifier;
+      if (
+        typeof password !== "string" || password.length < 8 ||
+        new TextEncoder().encode(password).length > 72
+      ) {
+        return json({ message: "Enter a password from 8 to 72 characters." }, 400);
       }
-      if (signup?.code !== setupCode) {
+      if (signup?.clubCode !== setupCode) {
         return json({ message: "That club code did not match." }, 400);
+      }
+      if (
+        typeof googleCode !== "string" || googleCode.length > 4096 ||
+        typeof verifier !== "string" || !/^[0-9a-f]{64}$/.test(verifier)
+      ) {
+        return json({ message: "Start club signup again to verify your email with Google." }, 400);
+      }
+      const email = await verifiedGoogleEmail(
+        googleCode,
+        verifier,
+        signupClientId,
+        signupClientSecret,
+      );
+      if (!email) {
+        return json({
+          message:
+            "Google couldn’t verify that email. Start signup again with your club Google account.",
+        }, 400);
       }
       const { data: onRoster, error: rosterError } = await database
         .from("acabots_meeting_members")
@@ -89,18 +148,27 @@ Deno.serve(async (request) => {
         .eq("email", email)
         .maybeSingle();
       if (rosterError) return json({ message: "Club signup is temporarily unavailable." }, 503);
-      if (onRoster) {
-        const { error } = await auth.signUp({
-          email,
-          password,
-          options: { emailRedirectTo: `${siteOrigin}/?confirm_acabots=1` },
-        });
-        if (error) console.warn("AcaBots signup could not send confirmation", error.code);
+      if (!onRoster) {
+        return json({
+          message:
+            "Ask a club member to add your Google email to the roster, then start signup again.",
+        }, 403);
       }
-      // Return the same message for accounts outside the private roster.
+      const { error } = await database.auth.admin.createUser({
+        email,
+        password,
+        email_confirm: true,
+      });
+      if (error) {
+        if (error.code === "email_exists" || error.code === "user_already_exists") {
+          return json({
+            message: "You already have an account with that email. Use your existing login.",
+          }, 409);
+        }
+        return json({ message: "Couldn’t create your club account. Start signup again." }, 400);
+      }
       return json({
-        message:
-          "If your email is on the club roster, check your inbox for a confirmation. If you already have an account, log in.",
+        message: `Account created. Log in with ${email} and the password you just chose.`,
       });
     }
 
