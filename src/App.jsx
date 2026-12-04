@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowRightIcon } from "@phosphor-icons/react/dist/csr/ArrowRight";
 import { ListIcon } from "@phosphor-icons/react/dist/csr/List";
 import { XIcon } from "@phosphor-icons/react/dist/csr/X";
@@ -19,6 +19,17 @@ const navigation = [
   ["Sponsorship", "#sponsorship"],
   ["Contact", "#contact"],
 ];
+
+const MeetingsPage = lazy(() => import("./MeetingsPage.jsx"));
+
+function subscribeToHashChange(listener) {
+  window.addEventListener("hashchange", listener);
+  return () => window.removeEventListener("hashchange", listener);
+}
+
+function getHash() {
+  return window.location.hash;
+}
 
 function Arrow() {
   return <ArrowRightIcon size={25} weight="regular" aria-hidden="true" />;
@@ -42,9 +53,8 @@ function Photo({ photo, sizes }) {
   );
 }
 
-function Header() {
+function Header({ accountOpen, setAccountOpen }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [accountOpen, setAccountOpen] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
   const menuButton = useRef(null);
   const accountButton = useRef(null);
@@ -390,20 +400,40 @@ function Contact() {
 }
 
 export function App() {
+  const [accountOpen, setAccountOpen] = useState(false);
+  const hash = useSyncExternalStore(subscribeToHashChange, getHash);
+  const meetingsOpen = hash === "#meetings";
+  const wasViewingMeetings = useRef(false);
+
+  useEffect(() => {
+    if (wasViewingMeetings.current && !meetingsOpen) {
+      document.getElementById(hash.slice(1) || "home")?.scrollIntoView();
+    }
+    wasViewingMeetings.current = meetingsOpen;
+  }, [hash, meetingsOpen]);
+
   return (
     <>
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
       <div id="home" />
-      <Header />
+      <Header accountOpen={accountOpen} setAccountOpen={setAccountOpen} />
       <main id="main-content" tabIndex={-1}>
-        <Hero />
-        <MeetsPreview />
-        <Team />
-        <Season />
-        <Sponsorship />
-        <Contact />
+        {meetingsOpen ? (
+          <Suspense fallback={<p className="meetings-page" role="status">Loading club meetings…</p>}>
+            <MeetingsPage openAccount={() => setAccountOpen(true)} />
+          </Suspense>
+        ) : (
+          <>
+            <Hero />
+            <MeetsPreview />
+            <Team />
+            <Season />
+            <Sponsorship />
+            <Contact />
+          </>
+        )}
       </main>
       <footer className="site-footer">
         <p>© 2026 AcaBots</p>

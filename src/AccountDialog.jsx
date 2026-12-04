@@ -20,6 +20,8 @@ export function AccountDialog({ onClose, onAccountChange }) {
   const [verified, setVerified] = useState(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [registering, setRegistering] = useState(false);
+  const [notice, setNotice] = useState("");
 
   useEffect(() => {
     const element = dialog.current;
@@ -89,7 +91,7 @@ export function AccountDialog({ onClose, onAccountChange }) {
   const loading = token === undefined || (Boolean(token) && verified?.token !== token);
   const email = token && verified?.token === token ? verified.email : null;
 
-  async function signIn(event) {
+  async function submitAccount(event) {
     event.preventDefault();
     if (pending || loading || !client) return;
     const form = event.currentTarget;
@@ -100,12 +102,25 @@ export function AccountDialog({ onClose, onAccountChange }) {
     };
     form.elements.password.value = "";
     setError("");
+    setNotice("");
     setPending(true);
     try {
+      if (registering) {
+        const { data, error: signupError } = await client.functions.invoke("acabots-meetings?action=signup", {
+          body: { ...credentials, code: values.get("code").trim() },
+        });
+        if (signupError) {
+          const body = await signupError.context?.json();
+          throw new Error(body?.message ?? "Couldn’t create your club account.");
+        }
+        setNotice(data.message);
+        setRegistering(false);
+        return;
+      }
       const { error: authError } = await client.auth.signInWithPassword(credentials);
       if (authError) setError(signInMessage(authError));
-    } catch {
-      setError("We couldn’t log you in right now. Try again.");
+    } catch (requestError) {
+      setError(registering ? requestError.message : "We couldn’t log you in right now. Try again.");
     } finally {
       setPending(false);
     }
@@ -125,6 +140,28 @@ export function AccountDialog({ onClose, onAccountChange }) {
     }
   }
 
+  async function toggleRegistering() {
+    setError("");
+    setNotice("");
+    if (registering) {
+      setRegistering(false);
+      return;
+    }
+    setPending(true);
+    try {
+      const { data, error: statusError } = await client.functions.invoke("acabots-meetings?action=signup", {
+        method: "GET",
+      });
+      if (statusError) throw statusError;
+      if (data.ready) setRegistering(true);
+      else setNotice("Club signup is waiting for email confirmation setup.");
+    } catch {
+      setError("Club signup is temporarily unavailable. Try again later.");
+    } finally {
+      setPending(false);
+    }
+  }
+
   return (
     <dialog className="account-dialog" ref={dialog} onClose={onClose} aria-labelledby="account-heading">
       <button
@@ -135,31 +172,56 @@ export function AccountDialog({ onClose, onAccountChange }) {
       >
         <XIcon size={24} aria-hidden="true" />
       </button>
-      <h2 id="account-heading">{email ? "Your account" : "Log in to AcaBots"}</h2>
+      <h2 id="account-heading">{email ? "Your account" : registering ? "Create a club account" : "Log in to AcaBots"}</h2>
       {loading ? <p role="status">Checking your session…</p> : null}
       {!loading && email ? (
         <div className="account-form">
           <p>Signed in as <strong className="account-email">{email}</strong></p>
+          <a className="button button-blue" href="#meetings" onClick={() => dialog.current.close()}>
+            Club meetings
+          </a>
           <button className="button button-blue" type="button" onClick={signOut} disabled={pending}>
             {pending ? "Logging out…" : "Log out"}
           </button>
         </div>
       ) : null}
       {!loading && !email && client ? (
-        <form className="account-form" onSubmit={signIn}>
+        <form className="account-form" onSubmit={submitAccount}>
           <label>
             Email
             <input type="email" name="email" autoComplete="username" required />
           </label>
           <label>
             Password
-            <input type="password" name="password" autoComplete="current-password" required />
+            <input
+              type="password"
+              name="password"
+              autoComplete={registering ? "new-password" : "current-password"}
+              minLength={registering ? 8 : undefined}
+              maxLength={registering ? 72 : undefined}
+              required
+            />
           </label>
+          {registering && (
+            <label>
+              Club code
+              <input name="code" autoComplete="off" inputMode="numeric" maxLength={12} required />
+            </label>
+          )}
           <button className="button button-blue" type="submit" disabled={pending}>
-            {pending ? "Logging in…" : "Log in"}
+            {registering ? (pending ? "Creating account…" : "Create account") : (pending ? "Logging in…" : "Log in")}
+          </button>
+          <button
+            className="meeting-text-button"
+            type="button"
+            disabled={pending}
+            onClick={toggleRegistering}
+          >
+            {registering ? "Back to login" : "Create a club account"}
           </button>
         </form>
       ) : null}
+      {notice ? <p role="status">{notice}</p> : null}
       {error ? <p className="account-error" role="alert">{error}</p> : null}
     </dialog>
   );
