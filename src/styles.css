@@ -101,16 +101,97 @@ main:focus {
   align-items: center;
   gap: 44px;
 }
-.main-navigation a {
+.main-navigation a,
+.account-trigger {
   padding-block: 15px;
   font-size: 20px;
   font-weight: 620;
 }
-.main-navigation a:hover {
+.main-navigation a:hover,
+.account-trigger:hover {
   text-decoration: underline;
+}
+.account-trigger {
+  border: 0;
+  padding-inline: 0;
+  background: transparent;
+  color: inherit;
+  white-space: nowrap;
+  cursor: pointer;
 }
 .menu-toggle {
   display: none;
+}
+
+.account-dialog {
+  width: min(456px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  border: 1px solid var(--line);
+  padding: clamp(24px, 5vw, 36px);
+  color: var(--ink);
+}
+.account-dialog::backdrop {
+  background: rgb(6 52 119 / 50%);
+}
+.account-dialog h2 {
+  padding-right: 44px;
+  font-size: clamp(24px, 6vw, 32px);
+  letter-spacing: -0.035em;
+}
+.account-dialog > p {
+  margin-top: 16px;
+}
+.account-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.account-form {
+  display: grid;
+  gap: 16px;
+  margin-top: 24px;
+}
+.account-form label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+.account-form input {
+  width: 100%;
+  min-height: 46px;
+  border: 1px solid var(--muted);
+  padding: 10px 12px;
+  font: inherit;
+  font-weight: 400;
+  color: var(--ink);
+}
+.account-form input:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.account-form .button {
+  min-height: 48px;
+  justify-content: center;
+  font-size: 17px;
+  cursor: pointer;
+}
+.account-form .button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.account-email {
+  overflow-wrap: anywhere;
+}
+.account-error {
+  color: #a12432;
 }
 
 .hero {
@@ -644,9 +725,10 @@ main:focus {
     --gutter: 32px;
   }
   .main-navigation {
-    gap: 24px;
+    gap: 20px;
   }
-  .main-navigation a {
+  .main-navigation a,
+  .account-trigger {
     font-size: 18px;
   }
   .brand {
@@ -774,9 +856,11 @@ main:focus {
     flex-direction: column;
     align-items: stretch;
   }
-  .main-navigation a {
+  .main-navigation a,
+  .account-trigger {
     padding: 13px 0;
     font-size: 20px;
+    text-align: left;
   }
   .hero-content {
     padding-block: 44px 36px;

@@ -11,6 +11,12 @@ npm run dev -- --host 127.0.0.1 --port 4173 --strictPort
 
 Open `http://127.0.0.1:4173/`.
 
+## Account login
+
+Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in `.env.local` for local login and in the hosting environment before building a deployment. These values are included in the browser bundle, so use the Supabase project URL and its publishable key.
+
+Login uses existing confirmed email and password accounts in the Supabase project. The site verifies the current session before showing the account email and supports signing out of the current session. The public homepage and sponsorship form are available to all visitors.
+
 ## Build and checks
 
 ```sh

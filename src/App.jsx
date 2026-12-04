@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowRightIcon } from "@phosphor-icons/react/dist/csr/ArrowRight";
 import { ListIcon } from "@phosphor-icons/react/dist/csr/List";
 import { XIcon } from "@phosphor-icons/react/dist/csr/X";
+import { AccountDialog } from "./AccountDialog.jsx";
+import { accountAvailable } from "./accountClient.js";
 import {
   events,
   leaders,
@@ -42,7 +44,10 @@ function Photo({ photo, sizes }) {
 
 function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
   const menuButton = useRef(null);
+  const accountButton = useRef(null);
   useEffect(() => {
     if (!menuOpen) return;
     function onKeyDown(event) {
@@ -95,7 +100,33 @@ function Header() {
             {label}
           </a>
         ))}
+        {accountAvailable ? (
+          <button
+            className="account-trigger"
+            type="button"
+            ref={accountButton}
+            aria-haspopup="dialog"
+            onClick={() => {
+              setMenuOpen(false);
+              setAccountOpen(true);
+            }}
+          >
+            {signedIn ? "Account" : "Log in"}
+          </button>
+        ) : null}
       </nav>
+      {accountOpen ? (
+        <AccountDialog
+          onAccountChange={setSignedIn}
+          onClose={() => {
+            setAccountOpen(false);
+            const trigger = menuButton.current?.getClientRects().length
+              ? menuButton.current
+              : accountButton.current;
+            trigger?.focus();
+          }}
+        />
+      ) : null}
     </header>
   );
 }
