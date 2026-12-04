@@ -31,4 +31,4 @@ For a Vercel import, use this repository’s root directory, `npm ci` as the ins
 - Dates are plans and may change. Unconfirmed room and weekend details are intentionally omitted.
 - Sponsorship is presented with LPIE as lead sponsor, Anderson Power as in-kind sponsor, and Almond and Lightberry as equal community partners. The site makes no donation or benefit promises.
 
-The site uses direct email links and has no contact form or backend. Keep private correspondence, operational records, and credentials out of this public repository.
+The sponsorship inquiry button links to a Google Form. Other contact links use email. Keep private correspondence, operational records, and credentials out of this public repository.
