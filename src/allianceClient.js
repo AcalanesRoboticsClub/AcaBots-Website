@@ -14,13 +14,21 @@ export const leagueRoster = new Map([
 
 export async function allianceRequest(client, action, { body, params } = {}) {
   const query = new URLSearchParams({ action, ...params });
-  const { data, error } = await client.functions.invoke(`acabots-alliance?${query}`, {
-    method: body ? "POST" : "GET",
-    body,
-  });
-  if (!error) return data;
-  const response = await error.context?.json?.().catch(() => null);
-  throw new Error(response?.message ?? "Alliance scouting is temporarily unavailable. Try again.");
+  const { data: { session }, error } = await client.auth.getSession();
+  if (error || !session) throw new Error("Log in to open Alliance scouting.");
+  let response;
+  try {
+    response = await fetch(`/api/alliance?${query}`, {
+      method: body ? "POST" : "GET",
+      headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new Error("Alliance scouting is temporarily unavailable. Try again.");
+  }
+  const data = await response.json().catch(() => null);
+  if (response.ok && data) return data;
+  throw new Error(data?.message ?? "Alliance scouting is temporarily unavailable. Try again.");
 }
 
 export async function encodePhoto(file) {

@@ -61,7 +61,7 @@ After sign-in, members can edit their display name and password from **Account**
 workspace uses the same approved roster as Club meetings. It shares match notes, recording URLs, scores,
 and up to three compressed photos per record. Members can filter the match log from the league team list.
 
-Apply the Alliance migration and deploy the `acabots-alliance` Edge Function to the same Supabase project
-as the live Auth and Club meetings function. Add a server-only `HANZO_API_KEY` for a vision-capable Hanzo
-model. Set `HANZO_VISION_MODEL` to override the default `zen6`. Scouting storage and FTCScout standings also
+Apply the Alliance migrations to the live Auth project before deploying the Vercel site. The Alliance
+API uses the same Supabase URL and publishable key as account login and enforces membership in the
+database. Add a server-only `HANZO_API_KEY` to Vercel for a vision-capable Hanzo model. Set `HANZO_VISION_MODEL` to override the default `zen6`. Scouting storage and FTCScout standings also
 work while Hanzo is being configured. Only explicitly selected records are sent for recommendations.
