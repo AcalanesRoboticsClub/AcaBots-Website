@@ -20,6 +20,7 @@ const navigation = [
   ["Contact", "#contact"],
 ];
 
+const MemberPage = lazy(() => import("./MemberPage.jsx"));
 const MeetingsPage = lazy(() => import("./MeetingsPage.jsx"));
 
 function subscribeToHashChange(listener) {
@@ -129,6 +130,14 @@ function Header({ accountOpen, setAccountOpen, signup, clearSignup }) {
         <AccountDialog
           signup={signup}
           onAccountChange={setSignedIn}
+          onVerified={() => {
+            setAccountOpen(false);
+            clearSignup();
+            if (!["#alliance", "#meetings", "#members"].includes(window.location.hash)) {
+              window.location.hash = "#members";
+            }
+            document.getElementById("main-content")?.focus();
+          }}
           onClose={() => {
             setAccountOpen(false);
             clearSignup();
@@ -406,18 +415,25 @@ export function App({ initialSignup = null }) {
   const [accountOpen, setAccountOpen] = useState(Boolean(initialSignup));
   const hash = useSyncExternalStore(subscribeToHashChange, getHash);
   const meetingsOpen = hash === "#meetings";
-  const wasViewingMeetings = useRef(false);
+  const memberOpen = hash === "#members" || hash === "#alliance";
+  const workspaceOpen = memberOpen || meetingsOpen;
+  const wasViewingWorkspace = useRef(false);
 
   useEffect(() => {
-    if (wasViewingMeetings.current && !meetingsOpen) {
+    if (wasViewingWorkspace.current && !workspaceOpen) {
       document.getElementById(hash.slice(1) || "home")?.scrollIntoView();
     }
-    wasViewingMeetings.current = meetingsOpen;
-  }, [hash, meetingsOpen]);
+    if (workspaceOpen) window.scrollTo(0, 0);
+    wasViewingWorkspace.current = workspaceOpen;
+  }, [hash, workspaceOpen]);
 
   return (
     <>
-      <a className="skip-link" href="#main-content">
+      <a className="skip-link" href="#main-content" onClick={(event) => {
+        if (!workspaceOpen) return;
+        event.preventDefault();
+        document.getElementById("main-content")?.focus();
+      }}>
         Skip to content
       </a>
       <div id="home" />
@@ -428,7 +444,11 @@ export function App({ initialSignup = null }) {
         clearSignup={() => setSignup(null)}
       />
       <main id="main-content" tabIndex={-1}>
-        {meetingsOpen ? (
+        {memberOpen ? (
+          <Suspense fallback={<p className="meetings-page" role="status">Loading member workspace…</p>}>
+            <MemberPage section={hash.slice(1)} openAccount={() => setAccountOpen(true)} />
+          </Suspense>
+        ) : meetingsOpen ? (
           <Suspense fallback={<p className="meetings-page" role="status">Loading club meetings…</p>}>
             <MeetingsPage openAccount={() => setAccountOpen(true)} />
           </Suspense>

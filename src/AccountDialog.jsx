@@ -14,7 +14,7 @@ function signInMessage(error) {
   return "We couldn’t log you in right now. Try again.";
 }
 
-export function AccountDialog({ onClose, onAccountChange, signup }) {
+export function AccountDialog({ onClose, onAccountChange, onVerified, signup }) {
   const dialog = useRef(null);
   const [client, setClient] = useState(null);
   const [token, setToken] = useState(undefined);
@@ -70,7 +70,7 @@ export function AccountDialog({ onClose, onAccountChange, signup }) {
       let email = null;
       try {
         const { data, error: verificationError } = await client.auth.getUser(token);
-        if (!verificationError && !data.user?.is_anonymous) {
+        if (!verificationError && data.user?.email_confirmed_at && !data.user.is_anonymous) {
           email = data.user?.email ?? null;
         }
       } catch {
@@ -91,6 +91,10 @@ export function AccountDialog({ onClose, onAccountChange, signup }) {
 
   const loading = token === undefined || (Boolean(token) && verified?.token !== token);
   const email = token && verified?.token === token ? verified.email : null;
+
+  useEffect(() => {
+    if (email) onVerified();
+  }, [email, onVerified]);
 
   async function submitAccount(event) {
     event.preventDefault();
@@ -132,20 +136,6 @@ export function AccountDialog({ onClose, onAccountChange, signup }) {
     }
   }
 
-  async function signOut() {
-    if (pending || !client) return;
-    setError("");
-    setPending(true);
-    try {
-      const { error: authError } = await client.auth.signOut({ scope: "local" });
-      if (authError) setError("We couldn’t log you out. Try again.");
-    } catch {
-      setError("We couldn’t log you out. Try again.");
-    } finally {
-      setPending(false);
-    }
-  }
-
   async function toggleRegistering() {
     setError("");
     setNotice("");
@@ -180,17 +170,6 @@ export function AccountDialog({ onClose, onAccountChange, signup }) {
       </button>
       <h2 id="account-heading">{email ? "Your account" : registering ? "Create a club account" : "Log in to AcaBots"}</h2>
       {loading ? <p role="status">Checking your session…</p> : null}
-      {!loading && email ? (
-        <div className="account-form">
-          <p>Signed in as <strong className="account-email">{email}</strong></p>
-          <a className="button button-blue" href="#meetings" onClick={() => dialog.current.close()}>
-            Club meetings
-          </a>
-          <button className="button button-blue" type="button" onClick={signOut} disabled={pending}>
-            {pending ? "Logging out…" : "Log out"}
-          </button>
-        </div>
-      ) : null}
       {!loading && !email && client ? (
         <form className="account-form" onSubmit={submitAccount}>
           {registering ? <p>Finish creating your account with the verified Google email and the club code.</p> : (
