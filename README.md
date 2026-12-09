@@ -19,7 +19,7 @@ Login uses confirmed email and password accounts in the Supabase project. Club s
 
 ## Club meetings
 
-Members open **Club meetings** from the signed-in account dialog. They can enter up to seven meetings at a time in Pacific time. Each event goes on the connected club calendar and Google Calendar invites everyone on the roster. Guests can RSVP from their email. A repeat submission for the same title and times returns the existing event.
+Members open **Club meetings** from the member dashboard. They can enter up to seven meetings at a time in Pacific time. Each event goes on the connected club calendar and Google Calendar invites everyone on the roster. Guests can RSVP from their email. A repeat submission for the same title and times returns the existing event.
 
 For setup, apply the roster migration and deploy the `acabots-meetings` Edge Function to the Supabase project used for login. Add the first approved, lowercase email to `public.acabots_meeting_members` through the Supabase dashboard. From the website, any approved member can add another club email. Store the signup code in the `ACABOTS_JOIN_CODE` Function secret. For signup, configure a Google OAuth web client with `https://roboticsdraft.vercel.app/?acabots_google=1` as its redirect URI and set `ACABOTS_SIGNUP_GOOGLE_CLIENT_ID` and `ACABOTS_SIGNUP_GOOGLE_CLIENT_SECRET` in the Edge Function. Signup asks Google to verify the address using `openid email`.
 
