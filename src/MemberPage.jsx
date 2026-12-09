@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { getAccountClient } from "./accountClient.js";
+import { Alliance } from "./Alliance.jsx";
 
-export default function MemberPage({ openAccount }) {
+export default function MemberPage({ section, openAccount }) {
   const [session, setSession] = useState(undefined);
   const [account, setAccount] = useState(null);
   const [status, setStatus] = useState("");
@@ -116,17 +117,19 @@ export default function MemberPage({ openAccount }) {
     <header className="member-heading">
       <div className="member-wrap">
         <p className="member-kicker">ACABOTS / FTC 24689</p>
-        <h1>Member dashboard</h1>
+        <h1>{section === "alliance" ? "Alliance scouting" : "Member dashboard"}</h1>
       </div>
     </header>
     <div className="member-wrap member-body">
       {loading ? <p role="status">Checking your session…</p> : user ? <>
         <nav className="member-nav" aria-label="Member workspace">
-          <a href="#members" aria-current="page">Account</a>
+          <a href="#members" aria-current={section !== "alliance" ? "page" : undefined}>Account</a>
+          <a href="#alliance" aria-current={section === "alliance" ? "page" : undefined}>Alliance</a>
           <a href="#meetings">Club meetings</a>
           <button type="button" onClick={logout} disabled={pending}>Log out</button>
         </nav>
         {feedback && <p className={feedback.error ? "account-error" : ""} role={feedback.error ? "alert" : "status"}>{feedback.text}</p>}
+        {section === "alliance" ? <Alliance key={user.id} client={account.client} /> :
           <div className="member-settings">
             <section className="member-panel">
               <h2>Profile</h2>
@@ -146,7 +149,7 @@ export default function MemberPage({ openAccount }) {
                 <button className="button button-blue" disabled={pending}>Update password</button>
               </form>
             </section>
-          </div>
+          </div>}
       </> : <section className="member-panel">
         <h2>Log in to continue</h2>
         <p>{status || "Use your AcaBots account to access the member workspace."}</p>

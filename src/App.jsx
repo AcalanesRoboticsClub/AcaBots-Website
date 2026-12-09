@@ -133,7 +133,7 @@ function Header({ accountOpen, setAccountOpen, signup, clearSignup }) {
           onVerified={() => {
             setAccountOpen(false);
             clearSignup();
-            if (!["#meetings", "#members"].includes(window.location.hash)) {
+            if (!["#alliance", "#meetings", "#members"].includes(window.location.hash)) {
               window.location.hash = "#members";
             }
             document.getElementById("main-content")?.focus();
@@ -415,7 +415,7 @@ export function App({ initialSignup = null }) {
   const [accountOpen, setAccountOpen] = useState(Boolean(initialSignup));
   const hash = useSyncExternalStore(subscribeToHashChange, getHash);
   const meetingsOpen = hash === "#meetings";
-  const memberOpen = hash === "#members";
+  const memberOpen = hash === "#members" || hash === "#alliance";
   const workspaceOpen = memberOpen || meetingsOpen;
   const wasViewingWorkspace = useRef(false);
 
@@ -446,7 +446,7 @@ export function App({ initialSignup = null }) {
       <main id="main-content" tabIndex={-1}>
         {memberOpen ? (
           <Suspense fallback={<p className="meetings-page" role="status">Loading member workspace…</p>}>
-            <MemberPage openAccount={() => setAccountOpen(true)} />
+            <MemberPage section={hash.slice(1)} openAccount={() => setAccountOpen(true)} />
           </Suspense>
         ) : meetingsOpen ? (
           <Suspense fallback={<p className="meetings-page" role="status">Loading club meetings…</p>}>
