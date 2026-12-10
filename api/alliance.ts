@@ -88,17 +88,21 @@ function score(value: unknown) {
   return value;
 }
 
+function validatePhotos(photos: unknown): asserts photos is string[] {
+  if (!Array.isArray(photos) || photos.length > 3 || photos.some((photo) =>
+    typeof photo !== "string" || photo.length > 600_000 ||
+    !/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]*={0,2}$/.test(photo))) {
+    throw new RequestError("Attach up to three supported photos.");
+  }
+}
+
 function matchDraft(body: Record<string, unknown>) {
   const { id, kind, team, photos } = body;
   if (typeof id !== "string" || !uuidPattern.test(id)) throw new RequestError("Match ID is invalid.");
   if (kind !== "ours" && kind !== "scouted") throw new RequestError("Choose a match type.");
   if (typeof team !== "number" || !Number.isInteger(team) || team < 1 || team > 99999 ||
     (kind === "ours" && team !== 24689)) throw new RequestError("Check the FTC team number.");
-  if (!Array.isArray(photos) || photos.length > 3 || photos.some((photo) =>
-    typeof photo !== "string" || photo.length > 600_000 ||
-    !/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]*={0,2}$/.test(photo))) {
-    throw new RequestError("Attach up to three supported photos.");
-  }
+  validatePhotos(photos);
   const recording = field(body.recording, "recording link", 500);
   if (recording) {
     const url = URL.parse(recording);
@@ -214,6 +218,20 @@ async function handleAlliance(request: Request) {
       if (error) throw error;
       if (!data) throw new RequestError("Match record was not found.", 404);
       return json(data);
+    }
+
+    if (request.method === "POST" && action === "append-photos") {
+      const { id, photos } = await readBody(request);
+      if (typeof id !== "string" || !uuidPattern.test(id)) throw new RequestError("Match ID is invalid.");
+      validatePhotos(photos);
+      if (!photos.length) throw new RequestError("Choose at least one photo.");
+      const { data, error } = await db.rpc("acabots_append_alliance_photos", { match_id: id, incoming: photos });
+      if (error?.code === "23514") {
+        throw new RequestError("This match can hold up to three photos. Refresh to see the latest uploads.", 409);
+      }
+      if (error) throw error;
+      if (!data) throw new RequestError("Match record was not found.", 404);
+      return json({ photos: data });
     }
 
     if (request.method === "POST" && action === "save") {
