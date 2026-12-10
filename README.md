@@ -63,5 +63,5 @@ and up to three compressed photos per record. Members can filter the match log f
 
 Apply the Alliance migrations to the live Auth project before deploying the Vercel site. The Alliance
 API uses the same Supabase URL and publishable key as account login and enforces membership in the
-database. Add a server-only `HANZO_API_KEY` to Vercel for a vision-capable Hanzo model. Set `HANZO_VISION_MODEL` to override the default `zen6`. Scouting storage and FTCScout standings also
+database. Add a server-only `HANZO_API_KEY` to Vercel for a vision-capable Hanzo model. Set `HANZO_VISION_MODEL` to override the default `enso-flash`. Scouting storage and FTCScout standings also
 work while Hanzo is being configured. Only explicitly selected records are sent for recommendations.
