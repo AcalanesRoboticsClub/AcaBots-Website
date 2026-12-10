@@ -58,10 +58,10 @@ function MatchForm({ client, onSaved }) {
         </div>
         <label>Scouting notes <textarea name="notes" maxLength={1500} rows={3}
           placeholder="Robot tasks, consistency, endgame, and how it worked with its partner." /></label>
-        <label>Scouting sheets or match stills
+        <label>Scouting-sheet or match photos
           <input type="file" name="photos" multiple accept="image/jpeg,image/png,image/webp" />
         </label>
-        <p className="member-hint">Up to three JPEG, PNG, or WebP photos. Crop sheets to the match data.</p>
+        <p className="member-hint">Upload up to three JPEG, PNG, or WebP photos. Saved photos are shared with approved AcaBots members.</p>
         <button className="button button-blue">{busy ? "Saving…" : "Save match"}</button>
       </fieldset>
       {error && <p className="account-error" role="alert">{error}</p>}
@@ -69,13 +69,14 @@ function MatchForm({ client, onSaved }) {
   </details>;
 }
 
-function MatchDetails({ match, client, close }) {
+function MatchDetails({ match, client, close, onPhotosSaved }) {
   const dialog = useRef(null);
-  const [photos, setPhotos] = useState(match.photo_count ? null : []);
+  const [photos, setPhotos] = useState(null);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [uploading, setUploading] = useState(false);
   useEffect(() => {
     if (!dialog.current.open) dialog.current.showModal();
-    if (!match.photo_count) return;
     let active = true;
     allianceRequest(client, "photos", { params: { id: match.id } }).then(({ photos }) => {
       if (active) setPhotos(photos);
@@ -83,15 +84,53 @@ function MatchDetails({ match, client, close }) {
       if (active) setError(requestError.message);
     });
     return () => { active = false; };
-  }, [client, match.id, match.photo_count]);
+  }, [client, match.id]);
 
-  return <dialog className="account-dialog match-details" ref={dialog} onClose={close} aria-labelledby="match-heading">
-    <button className="account-close" type="button" aria-label="Close match" onClick={() => dialog.current.close()}>×</button>
+  async function upload(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const files = new FormData(form).getAll("photos").filter((file) => file.size);
+    setNotice("");
+    setError("");
+    if (!files.length || files.length > 3 - photos.length) {
+      setError(`Choose between one and ${3 - photos.length} photos.`);
+      return;
+    }
+    setUploading(true);
+    try {
+      const images = await Promise.all(files.map(encodePhoto));
+      const { photos: saved } = await allianceRequest(client, "append-photos", {
+        body: { id: match.id, photos: images },
+      });
+      form.reset();
+      setPhotos(saved);
+      onPhotosSaved(match.id, saved.length);
+      setNotice("Photos saved and shared with approved AcaBots members.");
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  return <dialog className="account-dialog match-details" ref={dialog} onClose={close}
+    onCancel={(event) => { if (uploading) event.preventDefault(); }} aria-labelledby="match-heading">
+    <button className="account-close" type="button" aria-label="Close match" disabled={uploading}
+      onClick={() => dialog.current.close()}>×</button>
     <h2 id="match-heading">{match.event}</h2>
     <p>Team {match.team}{match.match && ` · ${match.match}`}</p>
     {match.notes && <p className="match-notes">{match.notes}</p>}
     {match.recording && <p><a href={match.recording} target="_blank" rel="noreferrer">Open recording</a></p>}
     {!photos && !error && <p role="status">Loading photos…</p>}
+    {photos && photos.length < 3 && <form className="member-form" onSubmit={upload}>
+      <label>Choose match photos
+        <input type="file" name="photos" required multiple={photos.length < 2} disabled={uploading}
+          accept="image/jpeg,image/png,image/webp" />
+      </label>
+      <p className="member-hint">{3 - photos.length} photo slots available. Approved members can view uploads on any device.</p>
+      <button className="button button-blue" disabled={uploading}>{uploading ? "Uploading…" : "Upload photos"}</button>
+    </form>}
+    {notice && <p role="status">{notice}</p>}
     {error && <p className="account-error" role="alert">{error}</p>}
     {photos?.map((src, index) => <img key={index} src={src} alt={`Scouting photo ${index + 1} for team ${match.team}`} />)}
   </dialog>;
@@ -179,6 +218,14 @@ export function Alliance({ client }) {
     setNotice(`Saved ${match.event} for team ${match.team}.`);
   }
 
+  function onPhotosSaved(id, photoCount) {
+    setMatches((current) => current && {
+      ...current,
+      matches: current.matches.map((match) => match.id === id ? { ...match, photo_count: photoCount } : match),
+    });
+    setAnalysis(null);
+  }
+
   function toggle(id) {
     setSelection((previous) => previous.includes(id) ? previous.filter((key) => key !== id) : [...previous, id]);
     setAnalysis(null);
@@ -227,7 +274,9 @@ export function Alliance({ client }) {
                   <td><button type="button" className="meeting-text-button" onClick={() => setActiveMatch(match)}>{match.event}</button>
                     <small>{match.match || "Match number unavailable"}</small></td>
                   <td>{match.team}{match.kind === "ours" && <small>AcaBots</small>}</td>
-                  <td>{match.auto_score ?? "—"}</td><td>{match.teleop_score ?? "—"}</td><td>{match.photo_count}</td>
+                  <td>{match.auto_score ?? "—"}</td><td>{match.teleop_score ?? "—"}</td><td><button type="button" className="meeting-text-button" onClick={() => setActiveMatch(match)}
+                    aria-label={`${match.photo_count ? "View or add photos" : "Add photos"} for ${match.event}, team ${match.team}`}>
+                    {match.photo_count ? `Photos (${match.photo_count})` : "Add photos"}</button></td>
                 </tr>)}</tbody>
               </table>
             </div>
@@ -253,6 +302,6 @@ export function Alliance({ client }) {
           </div>}
         </section>
       </>}
-    {activeMatch && <MatchDetails match={activeMatch} client={client} close={() => setActiveMatch(null)} />}
+    {activeMatch && <MatchDetails match={activeMatch} client={client} close={() => setActiveMatch(null)} onPhotosSaved={onPhotosSaved} />}
   </div>;
 }
